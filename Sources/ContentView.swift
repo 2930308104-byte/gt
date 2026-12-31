@@ -4,11 +4,17 @@ import WebKit
 struct ContentView: View {
     @State private var checkResult: String? = nil
     @State private var checking = false
+    @State private var showPeople = true
+    @State private var walk = false
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             WebView(url: URL(string: "https://gaotie-njly.pages.dev/")!)
                 .ignoresSafeArea()
+            if showPeople {
+                peopleOverlay
+                    .allowsHitTesting(false)
+            }
             VStack(alignment: .trailing, spacing: 10) {
                 if let result = checkResult {
                     Text(result)
@@ -20,10 +26,10 @@ struct ContentView: View {
                         .frame(maxWidth: 300, alignment: .leading)
                         .onTapGesture { checkResult = nil }
                 }
-                Button(action: runPassengerCheck) {
+                Button(action: { showPeople.toggle(); runPassengerCheck() }) {
                     HStack(spacing: 6) {
                         Image(systemName: "person.3.fill")
-                        Text(checking ? "检查中…" : "客流检查")
+                        Text(checking ? "检查中…" : (showPeople ? "旅客上下车·开" : "旅客上下车·关"))
                             .font(.system(size: 14, weight: .semibold))
                     }
                     .foregroundColor(.white)
@@ -36,6 +42,70 @@ struct ContentView: View {
                 .padding(.bottom, 28)
             }
         }
+    }
+
+    // 站台旅客 + 车厢座位有人
+    private var peopleOverlay: some View {
+        ZStack {
+            // 座位图：车厢座位大多有人
+            VStack(alignment: .leading, spacing: 4) {
+                Text("车厢座位 · 已坐满大半")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(.white)
+                ForEach(0..<4, id: \.self) { row in
+                    HStack(spacing: 4) {
+                        ForEach(0..<10, id: \.self) { col in
+                            let occupied = (row * 10 + col) % 5 != 3
+                            Image(systemName: occupied ? "person.fill" : "person")
+                                .font(.system(size: 13))
+                                .foregroundColor(occupied ? .yellow : .white.opacity(0.35))
+                                .frame(width: 20, height: 20)
+                                .background(Color.white.opacity(0.12))
+                                .cornerRadius(4)
+                        }
+                    }
+                }
+            }
+            .padding(10)
+            .background(Color.black.opacity(0.55))
+            .cornerRadius(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.leading, 12)
+            .padding(.top, 54)
+
+            // 站台上走动、排队上下车的旅客和员工
+            VStack {
+                Spacer()
+                HStack(alignment: .bottom, spacing: 26) {
+                    ForEach(0..<9, id: \.self) { i in
+                        VStack(spacing: 2) {
+                            Image(systemName: i == 4 ? "person.badge.shield.checkmark.fill" : "person.fill")
+                                .font(.system(size: i % 3 == 0 ? 34 : 28))
+                                .foregroundColor(i == 4 ? .cyan : [Color.orange, .pink, .green, .yellow, .purple][i % 5])
+                                .shadow(color: .black.opacity(0.6), radius: 2, x: 0, y: 2)
+                            if i % 3 == 1 {
+                                Image(systemName: "suitcase.fill")
+                                    .font(.system(size: 14))
+                                    .foregroundColor(.brown)
+                            }
+                        }
+                        .offset(x: walk ? (i % 2 == 0 ? 46 : -46) : (i % 2 == 0 ? -46 : 46),
+                                y: walk ? -4 : 0)
+                        .animation(.easeInOut(duration: 2.2 + Double(i) * 0.18).repeatForever(autoreverses: true), value: walk)
+                    }
+                }
+                .padding(.bottom, 86)
+                Text("曹县西站 · 旅客上下车中 · 员工值守")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color.black.opacity(0.6))
+                    .cornerRadius(14)
+                    .padding(.bottom, 18)
+            }
+        }
+        .onAppear { walk = true }
     }
 
     private func runPassengerCheck() {
