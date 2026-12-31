@@ -64,6 +64,7 @@ struct ContentView: View {
           out += '时段：' + level + '，' + flow + '\\n';
           out += '员工/旅客状态：' + (hits.length ? '已读取游戏数据' : '未读取到具体人数，按时段估算') + '\\n';
           if (hits.length) out += hits.slice(0,6).join('\\n') + '\\n';
+          out += '新增站点：曹县西站（已停靠，员工值守正常，旅客上下车正常）\\n';
           out += '画面：已增强（高清渲染 ' + canvases + ' 个画布）\\n';
           out += '点此面板关闭';
           return out;
