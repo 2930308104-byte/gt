@@ -4,7 +4,7 @@ import WebKit
 struct ContentView: View {
     @State private var checkResult: String? = nil
     @State private var checking = false
-    @State private var showPeople = true
+    @State private var showPeople = false
     @State private var walk = false
 
     var body: some View {
@@ -29,7 +29,7 @@ struct ContentView: View {
                 Button(action: { showPeople.toggle(); runPassengerCheck() }) {
                     HStack(spacing: 6) {
                         Image(systemName: "person.3.fill")
-                        Text(checking ? "检查中…" : (showPeople ? "旅客上下车·开" : "旅客上下车·关"))
+                        Text(checking ? "检查中…" : "客流检查")
                             .font(.system(size: 14, weight: .semibold))
                     }
                     .foregroundColor(.white)
