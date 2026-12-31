@@ -250,11 +250,35 @@ struct WebView: UIViewRepresentable {
             btn.id = 'caoxian-west';
             btn.textContent = '曹县西站';
             btn.style.cursor = 'pointer';
-            btn.onclick = function(e) {
-              e.stopPropagation();
-              alert('曹县西站\\n已停靠，员工值守正常，旅客上下车正常，客流量正常。');
-            };
+            btn.addEventListener('click', function(e) {
+              e.stopPropagation(); e.preventDefault();
+              showCaoxian();
+            }, true);
             sample.parentNode.appendChild(btn);
+          }
+          function showCaoxian() {
+            var old = document.getElementById('caoxian-panel');
+            if (old) old.remove();
+            var d = document.createElement('div');
+            d.id = 'caoxian-panel';
+            d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:linear-gradient(#87b7e8 0%,#cfe6f7 55%,#8a8f96 56%,#6f747a 100%);font-family:sans-serif;color:#fff;overflow:hidden';
+            var windows = '';
+            for (var i = 0; i < 9; i++) windows += '<rect x="' + (175 + i * 62) + '" y="225" width="42" height="78" rx="4"/>';
+            d.innerHTML =
+              '<div style="position:absolute;top:14px;left:18px;font-size:26px;font-weight:700;text-shadow:0 2px 6px #0008">曹县西站</div>' +
+              '<div style="position:absolute;top:48px;left:18px;font-size:13px;text-shadow:0 1px 4px #0008">京港高铁雄商段 · 2台6线 · 玄鸟生商、古韵曹州</div>' +
+              '<button id="caoxian-close" style="position:absolute;top:14px;right:16px;border:0;border-radius:10px;padding:9px 16px;background:#222c;color:#fff;font-size:15px">关闭</button>' +
+              '<svg viewBox="0 0 900 360" style="position:absolute;left:50%;top:16%;transform:translateX(-50%);width:min(92vw,900px)">' +
+              '<path d="M60 190 Q300 60 450 120 Q600 60 840 190 Q620 150 450 175 Q280 150 60 190Z" fill="#c9972f"/>' +
+              '<path d="M110 205 Q450 130 790 205 L760 320 L140 320Z" fill="#f4ecd9"/>' +
+              '<rect x="390" y="150" width="120" height="42" rx="6" fill="#20304a"/>' +
+              '<text x="450" y="179" text-anchor="middle" font-size="26" fill="#fff" font-weight="700">曹县西站</text>' +
+              '<g fill="#7fb2d9">' + windows + '</g>' +
+              '<rect x="120" y="318" width="660" height="10" fill="#8a6a2a"/></svg>' +
+              '<div style="position:absolute;left:0;right:0;bottom:12%;display:flex;justify-content:center;gap:34px;font-size:44px"><span>🧍‍♂️🧳</span><span>🧍‍♀️</span><span>👮</span><span>🧍</span><span>🧍‍♀️🧳</span><span>🧍‍♂️</span></div>' +
+              '<div style="position:absolute;left:50%;bottom:4%;transform:translateX(-50%);background:#000a;border-radius:14px;padding:10px 18px;font-size:15px;white-space:nowrap">站台 1 · G2028 次 往商丘 · 旅客上下车中 · 员工值守正常 · 客流量正常</div>';
+            document.body.appendChild(d);
+            document.getElementById('caoxian-close').onclick = function(){ d.remove(); };
           }
           setInterval(addCaoxian, 800);
           document.addEventListener('click', function(){ setTimeout(addCaoxian, 300); }, true);
