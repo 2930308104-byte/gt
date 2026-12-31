@@ -78,17 +78,12 @@ struct ContentView: View {
                 Spacer()
                 HStack(alignment: .bottom, spacing: 26) {
                     ForEach(0..<9, id: \.self) { i in
-                        VStack(spacing: 2) {
-                            Image(systemName: i == 4 ? "person.badge.shield.checkmark.fill" : "person.fill")
-                                .font(.system(size: i % 3 == 0 ? 34 : 28))
-                                .foregroundColor(i == 4 ? .cyan : [Color.orange, .pink, .green, .yellow, .purple][i % 5])
-                                .shadow(color: .black.opacity(0.6), radius: 2, x: 0, y: 2)
-                            if i % 3 == 1 {
-                                Image(systemName: "suitcase.fill")
-                                    .font(.system(size: 14))
-                                    .foregroundColor(.brown)
-                            }
-                        }
+                        PersonFigure(
+                            shirt: i == 4 ? .blue : [Color.orange, .pink, .green, .yellow, .purple][i % 5],
+                            isStaff: i == 4,
+                            hasSuitcase: i % 3 == 1,
+                            phase: walk
+                        )
                         .offset(x: walk ? (i % 2 == 0 ? 46 : -46) : (i % 2 == 0 ? -46 : 46),
                                 y: walk ? -4 : 0)
                         .animation(.easeInOut(duration: 2.2 + Double(i) * 0.18).repeatForever(autoreverses: true), value: walk)
@@ -146,6 +141,81 @@ struct ContentView: View {
                 checkResult = (value as? String) ?? "检查失败，请等游戏加载完再试"
             }
         }
+    }
+}
+
+// 会走路的人物模型（旅客/员工）
+struct PersonFigure: View {
+    let shirt: Color
+    let isStaff: Bool
+    let hasSuitcase: Bool
+    let phase: Bool
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                // 头 + 员工帽
+                ZStack {
+                    Circle()
+                        .fill(Color(red: 0.98, green: 0.80, blue: 0.65))
+                        .frame(width: 20, height: 20)
+                    if isStaff {
+                        Capsule()
+                            .fill(Color.blue)
+                            .frame(width: 24, height: 8)
+                            .offset(y: -9)
+                    } else {
+                        Capsule()
+                            .fill(Color.black.opacity(0.85))
+                            .frame(width: 20, height: 7)
+                            .offset(y: -8)
+                    }
+                }
+                // 身体
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(shirt)
+                    .frame(width: 26, height: 34)
+                    .overlay(
+                        Group {
+                            if isStaff {
+                                Image(systemName: "star.fill")
+                                    .font(.system(size: 9))
+                                    .foregroundColor(.yellow)
+                            }
+                        }
+                    )
+                // 双腿走动摆动
+                HStack(spacing: 5) {
+                    Capsule()
+                        .fill(isStaff ? Color.blue : Color.gray)
+                        .frame(width: 9, height: 30)
+                        .rotationEffect(.degrees(phase ? 24 : -24), anchor: .top)
+                    Capsule()
+                        .fill(isStaff ? Color.blue : Color.gray)
+                        .frame(width: 9, height: 30)
+                        .rotationEffect(.degrees(phase ? -24 : 24), anchor: .top)
+                }
+                .offset(y: -2)
+            }
+            .offset(y: phase ? -3 : 0)
+            if hasSuitcase {
+                Image(systemName: "suitcase.fill")
+                    .font(.system(size: 18))
+                    .foregroundColor(.brown)
+                    .offset(x: 24, y: -2)
+            }
+            if isStaff {
+                Text("员工")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(Color.blue)
+                    .cornerRadius(6)
+                    .offset(y: -92)
+            }
+        }
+        .shadow(color: .black.opacity(0.55), radius: 3, x: 0, y: 3)
     }
 }
 
