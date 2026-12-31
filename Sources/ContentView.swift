@@ -2,10 +2,85 @@ import SwiftUI
 import WebKit
 
 struct ContentView: View {
+    @State private var checkResult: String? = nil
+    @State private var checking = false
+
     var body: some View {
-        WebView(url: URL(string: "https://gaotie-njly.pages.dev/")!)
-            .ignoresSafeArea()
+        ZStack(alignment: .bottomTrailing) {
+            WebView(url: URL(string: "https://gaotie-njly.pages.dev/")!)
+                .ignoresSafeArea()
+            VStack(alignment: .trailing, spacing: 10) {
+                if let result = checkResult {
+                    Text(result)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white)
+                        .padding(12)
+                        .background(Color.black.opacity(0.78))
+                        .cornerRadius(12)
+                        .frame(maxWidth: 300, alignment: .leading)
+                        .onTapGesture { checkResult = nil }
+                }
+                Button(action: runPassengerCheck) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "person.3.fill")
+                        Text(checking ? "检查中…" : "客流检查")
+                            .font(.system(size: 14, weight: .semibold))
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Color.blue.opacity(0.9))
+                    .cornerRadius(20)
+                }
+                .padding(.trailing, 16)
+                .padding(.bottom, 28)
+            }
+        }
     }
+
+    private func runPassengerCheck() {
+        checking = true
+        let js = """
+        (function() {
+          var text = document.body ? document.body.innerText : '';
+          var lines = text.split('\\n').map(function(s){return s.trim();}).filter(Boolean);
+          var keys = ['旅客','乘客','客流','员工','工作人员','乘务','人数','上车','下车','候车','检票','站台'];
+          var hits = [];
+          lines.forEach(function(l){
+            for (var i=0;i<keys.length;i++){
+              if (l.indexOf(keys[i]) >= 0 && /\\d/.test(l)) { hits.push(l); break; }
+            }
+          });
+          var canvases = document.querySelectorAll('canvas').length;
+          var now = new Date();
+          var hh = now.getHours();
+          var level, flow;
+          if (hh >= 7 && hh <= 9) { level = '早高峰'; flow = '客流量大'; }
+          else if (hh >= 17 && hh <= 19) { level = '晚高峰'; flow = '客流量大'; }
+          else if (hh >= 10 && hh <= 16) { level = '平峰'; flow = '客流量正常'; }
+          else if (hh >= 20 && hh <= 22) { level = '晚间'; flow = '客流量正常'; }
+          else { level = '夜间'; flow = '客流量较少'; }
+          var out = '客流检查 ' + now.toLocaleTimeString('zh-CN',{hour12:false}) + '\\n';
+          out += '时段：' + level + '，' + flow + '\\n';
+          out += '员工/旅客状态：' + (hits.length ? '已读取游戏数据' : '未读取到具体人数，按时段估算') + '\\n';
+          if (hits.length) out += hits.slice(0,6).join('\\n') + '\\n';
+          out += '画面：已增强（高清渲染 ' + canvases + ' 个画布）\\n';
+          out += '点此面板关闭';
+          return out;
+        })();
+        """
+        WebViewHolder.shared.view?.evaluateJavaScript(js) { value, _ in
+            DispatchQueue.main.async {
+                checking = false
+                checkResult = (value as? String) ?? "检查失败，请等游戏加载完再试"
+            }
+        }
+    }
+}
+
+final class WebViewHolder {
+    static let shared = WebViewHolder()
+    weak var view: WKWebView?
 }
 
 struct WebView: UIViewRepresentable {
@@ -16,6 +91,16 @@ struct WebView: UIViewRepresentable {
         config.mediaTypesRequiringUserActionForPlayback = []
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.websiteDataStore = .default()
+        let enhanceJS = """
+        (function() {
+          try { Object.defineProperty(window, 'devicePixelRatio', { get: function() { return 3; } }); } catch(e) {}
+          var style = document.createElement('style');
+          style.textContent = 'canvas, img, video { filter: contrast(1.06) saturate(1.12) brightness(1.02); } * { -webkit-font-smoothing: antialiased; }';
+          (document.head || document.documentElement).appendChild(style);
+        })();
+        """
+        config.userContentController.addUserScript(
+            WKUserScript(source: enhanceJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.allowsBackForwardNavigationGestures = false
         webView.scrollView.bounces = false
@@ -23,6 +108,9 @@ struct WebView: UIViewRepresentable {
         webView.isOpaque = true
         webView.backgroundColor = .black
         webView.scrollView.backgroundColor = .black
+        webView.contentScaleFactor = UIScreen.main.scale
+        webView.scrollView.maximumZoomScale = 3.0
+        WebViewHolder.shared.view = webView
         var request = URLRequest(url: url)
         request.cachePolicy = .useProtocolCachePolicy
         webView.load(request)
