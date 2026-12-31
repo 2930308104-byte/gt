@@ -6,11 +6,16 @@ struct ContentView: View {
     @State private var checking = false
     @State private var showPeople = false
     @State private var walk = false
+    @State private var showCaoxian = false
+    @State private var caoxianTab = 0
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             WebView(url: URL(string: "https://gaotie-njly.pages.dev/")!)
                 .ignoresSafeArea()
+            if showCaoxian {
+                caoxianScene
+            }
             if showPeople {
                 peopleOverlay
                     .allowsHitTesting(false)
@@ -41,6 +46,55 @@ struct ContentView: View {
                 .padding(.trailing, 16)
                 .padding(.bottom, 28)
             }
+        }
+    }
+
+
+    private var caoxianScene: some View {
+        ZStack(alignment: .top) {
+            if let img = caoxianTab == 0 ? CaoxianImages.caoxian_out : CaoxianImages.caoxian_in {
+                Image(uiImage: img)
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
+            }
+            VStack {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("曹县西站")
+                            .font(.system(size: 26, weight: .bold))
+                            .foregroundColor(.white)
+                            .shadow(radius: 4)
+                        Text(caoxianTab == 0 ? "站房外观 · 玄鸟展翅 · 2台6线" : "候车大厅 · 波浪吊顶 · 玄鸟生商")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.white)
+                            .shadow(radius: 3)
+                    }
+                    Spacer()
+                    Button("关闭") { showCaoxian = false }
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 16).padding(.vertical, 9)
+                        .background(Color.black.opacity(0.65)).cornerRadius(10)
+                }
+                .padding(.horizontal, 18).padding(.top, 16)
+                Spacer()
+                HStack(spacing: 12) {
+                    Button("站房外观") { caoxianTab = 0 }
+                        .foregroundColor(.white).padding(.horizontal, 18).padding(.vertical, 10)
+                        .background(caoxianTab == 0 ? Color.blue : Color.black.opacity(0.6)).cornerRadius(16)
+                    Button("候车大厅") { caoxianTab = 1 }
+                        .foregroundColor(.white).padding(.horizontal, 18).padding(.vertical, 10)
+                        .background(caoxianTab == 1 ? Color.blue : Color.black.opacity(0.6)).cornerRadius(16)
+                    Text("站台 1 · G2028 次 往商丘 · 客流量正常")
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
+                        .padding(.horizontal, 14).padding(.vertical, 10)
+                        .background(Color.black.opacity(0.6)).cornerRadius(16)
+                }
+                .padding(.bottom, 20)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("openCaoxian"))) { _ in
+            showCaoxian = true
         }
     }
 
@@ -219,6 +273,12 @@ struct PersonFigure: View {
     }
 }
 
+final class CaoxianHandler: NSObject, WKScriptMessageHandler {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        NotificationCenter.default.post(name: Notification.Name("openCaoxian"), object: nil)
+    }
+}
+
 final class WebViewHolder {
     static let shared = WebViewHolder()
     weak var view: WKWebView?
@@ -257,32 +317,15 @@ struct WebView: UIViewRepresentable {
             sample.parentNode.appendChild(btn);
           }
           function showCaoxian() {
-            var old = document.getElementById('caoxian-panel');
-            if (old) old.remove();
-            var d = document.createElement('div');
-            d.id = 'caoxian-panel';
-            d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:linear-gradient(#87b7e8 0%,#cfe6f7 55%,#8a8f96 56%,#6f747a 100%);font-family:sans-serif;color:#fff;overflow:hidden';
-            var windows = '';
-            for (var i = 0; i < 9; i++) windows += '<rect x="' + (175 + i * 62) + '" y="225" width="42" height="78" rx="4"/>';
-            d.innerHTML =
-              '<div style="position:absolute;top:14px;left:18px;font-size:26px;font-weight:700;text-shadow:0 2px 6px #0008">曹县西站</div>' +
-              '<div style="position:absolute;top:48px;left:18px;font-size:13px;text-shadow:0 1px 4px #0008">京港高铁雄商段 · 2台6线 · 玄鸟生商、古韵曹州</div>' +
-              '<button id="caoxian-close" style="position:absolute;top:14px;right:16px;border:0;border-radius:10px;padding:9px 16px;background:#222c;color:#fff;font-size:15px">关闭</button>' +
-              '<svg viewBox="0 0 900 360" style="position:absolute;left:50%;top:16%;transform:translateX(-50%);width:min(92vw,900px)">' +
-              '<path d="M60 190 Q300 60 450 120 Q600 60 840 190 Q620 150 450 175 Q280 150 60 190Z" fill="#c9972f"/>' +
-              '<path d="M110 205 Q450 130 790 205 L760 320 L140 320Z" fill="#f4ecd9"/>' +
-              '<rect x="390" y="150" width="120" height="42" rx="6" fill="#20304a"/>' +
-              '<text x="450" y="179" text-anchor="middle" font-size="26" fill="#fff" font-weight="700">曹县西站</text>' +
-              '<g fill="#7fb2d9">' + windows + '</g>' +
-              '<rect x="120" y="318" width="660" height="10" fill="#8a6a2a"/></svg>' +
-              '<div style="position:absolute;left:50%;bottom:4%;transform:translateX(-50%);background:#000a;border-radius:14px;padding:10px 18px;font-size:15px;white-space:nowrap">站台 1 · G2028 次 往商丘 · 旅客上下车中 · 员工值守正常 · 客流量正常</div>';
-            document.body.appendChild(d);
-            document.getElementById('caoxian-close').onclick = function(){ d.remove(); };
+            if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.caoxian) {
+              window.webkit.messageHandlers.caoxian.postMessage('open');
+            }
           }
           setInterval(addCaoxian, 800);
           document.addEventListener('click', function(){ setTimeout(addCaoxian, 300); }, true);
         })();
         """
+        config.userContentController.add(CaoxianHandler(), name: "caoxian")
         config.userContentController.addUserScript(
             WKUserScript(source: enhanceJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let webView = WKWebView(frame: .zero, configuration: config)
