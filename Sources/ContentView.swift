@@ -275,7 +275,6 @@ struct WebView: UIViewRepresentable {
               '<text x="450" y="179" text-anchor="middle" font-size="26" fill="#fff" font-weight="700">曹县西站</text>' +
               '<g fill="#7fb2d9">' + windows + '</g>' +
               '<rect x="120" y="318" width="660" height="10" fill="#8a6a2a"/></svg>' +
-              '<div style="position:absolute;left:0;right:0;bottom:12%;display:flex;justify-content:center;gap:34px;font-size:44px"><span>🧍‍♂️🧳</span><span>🧍‍♀️</span><span>👮</span><span>🧍</span><span>🧍‍♀️🧳</span><span>🧍‍♂️</span></div>' +
               '<div style="position:absolute;left:50%;bottom:4%;transform:translateX(-50%);background:#000a;border-radius:14px;padding:10px 18px;font-size:15px;white-space:nowrap">站台 1 · G2028 次 往商丘 · 旅客上下车中 · 员工值守正常 · 客流量正常</div>';
             document.body.appendChild(d);
             document.getElementById('caoxian-close').onclick = function(){ d.remove(); };
