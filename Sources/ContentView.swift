@@ -98,6 +98,26 @@ struct WebView: UIViewRepresentable {
           var style = document.createElement('style');
           style.textContent = 'canvas, img, video { filter: contrast(1.06) saturate(1.12) brightness(1.02); } * { -webkit-font-smoothing: antialiased; }';
           (document.head || document.documentElement).appendChild(style);
+          function addCaoxian() {
+            if (document.getElementById('caoxian-west')) return;
+            var els = document.querySelectorAll('button, div, span, a');
+            var sample = null;
+            for (var i = 0; i < els.length; i++) {
+              if (els[i].children.length === 0 && els[i].textContent.trim() === '商丘') { sample = els[i]; break; }
+            }
+            if (!sample) return;
+            var btn = sample.cloneNode(true);
+            btn.id = 'caoxian-west';
+            btn.textContent = '曹县西站';
+            btn.style.cursor = 'pointer';
+            btn.onclick = function(e) {
+              e.stopPropagation();
+              alert('曹县西站\\n已停靠，员工值守正常，旅客上下车正常，客流量正常。');
+            };
+            sample.parentNode.appendChild(btn);
+          }
+          setInterval(addCaoxian, 800);
+          document.addEventListener('click', function(){ setTimeout(addCaoxian, 300); }, true);
         })();
         """
         config.userContentController.addUserScript(
