@@ -1,0 +1,43 @@
+workflows:
+  ios-unsigned:
+    name: GaotieSim unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Generate app icon
+        script: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          S = 1024
+          img = Image.new('RGB', (S, S), (10, 25, 60))
+          d = ImageDraw.Draw(img)
+          for y in range(S):
+              t = y / S
+              d.line([(0, y), (S, y)], fill=(int(10+20*t), int(25+40*t), int(60+80*t)))
+          for yy in (760, 820):
+              d.line([(80, yy), (944, yy)], fill=(180, 200, 230), width=14)
+          for x in range(120, 940, 110):
+              d.line([(x, 730), (x-40, 850)], fill=(120, 150, 190), width=16)
+          d.rounded_rectangle([130, 300, 894, 700], radius=90, fill=(235, 240, 248))
+          d.rounded_rectangle([130, 300, 894, 430], radius=90, fill=(200, 30, 40))
+          d.rounded_rectangle([200, 470, 824, 580], radius=40, fill=(20, 40, 80))
+          img.save('Assets.xcassets/AppIcon.appiconset/icon-1024.png')
+          PY
+      - name: Install XcodeGen and generate project
+        script: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build unsigned
+        script: |
+          xcodebuild -project GaotieSim.xcodeproj -scheme GaotieSim -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        script: |
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r GaotieSim-unsigned.ipa Payload
+    artifacts:
+      - GaotieSim-unsigned.ipa
